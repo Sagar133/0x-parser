@@ -157,12 +157,13 @@ export function parseSmartContractWalletTx({
   chainId: SupportedChainId;
   smartContractWallet: Address;
 }) {
+  const wallet = smartContractWallet.toLowerCase();
   const smartContractWalletTransferLogs = logs.reduce<{
     output?: EnrichedLog;
     input?: EnrichedLog;
   }>((acc, curr) => {
-    if (curr.to === smartContractWallet) return { ...acc, output: curr };
-    if (curr.from === smartContractWallet) return { ...acc, input: curr };
+    if (curr.to.toLowerCase() === wallet) return { ...acc, output: curr };
+    if (curr.from.toLowerCase() === wallet) return { ...acc, input: curr };
     return acc;
   }, {});
 
