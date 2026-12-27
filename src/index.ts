@@ -9,7 +9,7 @@ import {
   SUPPORTED_CHAINS,
   FORWARDING_MULTICALL_ABI,
   FUNCTION_SELECTORS,
-  ERC_4337_ENTRY_POINT,
+  ERC_4337_ENTRY_POINTS,
   NATIVE_TOKEN_ADDRESS,
   SETTLER_META_TXN_ABI,
   NATIVE_SYMBOL_BY_CHAIN_ID,
@@ -57,7 +57,9 @@ export async function parseSwap({
 
   const { from: taker, value, to } = transaction;
 
-  const isToERC4337 = to === ERC_4337_ENTRY_POINT.toLowerCase();
+  const isToERC4337 = ERC_4337_ENTRY_POINTS.some(
+    (entryPoint) => entryPoint.toLowerCase() === to?.toLowerCase()
+  );
 
   const nativeAmountToTaker = calculateNativeTransfer(trace, {
     recipient: taker,
