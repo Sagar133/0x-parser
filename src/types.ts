@@ -72,7 +72,7 @@ export interface Trace {
   gasUsed: Hex;
   input: "Hash";
   output: Hash;
-  calls: Trace[];
+  calls?: Trace[];
   value: Hex;
   type: "CALL" | "STATICCALL" | "DELEGATECALL" | "CREATE" | "CREATE2";
 }

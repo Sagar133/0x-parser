@@ -86,7 +86,8 @@ export function calculateNativeTransfer(
     }
   }
 
-  traverseCalls(trace.calls);
+  // callTracer omits `calls` when the transaction made no inner calls.
+  traverseCalls(trace.calls ?? []);
 
   return formatEther(totalTransferred);
 }
