@@ -1565,3 +1565,88 @@ test("parse a swap on Abstract (PENGU for USDC.e)", async () => {
     },
   });
 });
+
+// https://etherscan.io/tx/0x821931c087f0831229df80879ef04fc7a7b7c240d6415edab569d746f9e11f13
+test("parse a swap on Mainnet (PEPEX for ETH) with smart contract wallet via EntryPoint v0.7", async () => {
+  const transactionHash =
+    "0x821931c087f0831229df80879ef04fc7a7b7c240d6415edab569d746f9e11f13";
+
+  const result = await parseSwap({
+    publicClient,
+    transactionHash,
+    smartContractWallet: "0x6fD114fCbD29521702A06dc4fEa16e8028eE4BC2",
+  });
+
+  expect(result).toEqual({
+    tokenIn: {
+      symbol: "PEPEX",
+      amount: "300.57639568",
+      address: "0x527466A950b89585A3CdE35f79b01a29312fB9fF",
+    },
+    // What the wallet received, not the 0.000019856661610284 ETH gas refund
+    // that the EntryPoint pays to the bundler.
+    tokenOut: {
+      symbol: "ETH",
+      amount: "0.000195498289601298",
+      address: NATIVE_TOKEN_ADDRESS,
+    },
+  });
+});
+
+test("throws when smart contract wallet is not passed for EntryPoint v0.7", async () => {
+  await expect(
+    parseSwap({
+      publicClient,
+      transactionHash:
+        "0x821931c087f0831229df80879ef04fc7a7b7c240d6415edab569d746f9e11f13",
+    })
+  ).rejects.toThrowError(
+    "This is an ERC-4337 transaction. You must provide a smart contract wallet address to 0x-parser."
+  );
+});
+
+// https://basescan.org/tx/0x333559d0c6c5082cd13308cbcea6b2387fc312bf2652430df1d2effca1b8f23b
+test("accepts a smart contract wallet address in lowercase", async () => {
+  const publicClient = createPublicClient({
+    chain: base,
+    transport: http(
+      `https://base-mainnet.g.alchemy.com/v2/${process.env.ALCHEMY_API_KEY}`
+    ),
+  }) as PublicClient<Transport, Chain>;
+
+  const result = await parseSwap({
+    publicClient,
+    transactionHash:
+      "0x333559d0c6c5082cd13308cbcea6b2387fc312bf2652430df1d2effca1b8f23b",
+    smartContractWallet: "0xc3fb1663da16e98d91cedb9b838a828e65576a72",
+  });
+
+  expect(result).toEqual({
+    tokenIn: {
+      symbol: "FOUR",
+      amount: "20",
+      address: "0x88Dc2910CDE113d68708f189cAe9fe6A37e624B2",
+    },
+    tokenOut: {
+      symbol: "USDC",
+      amount: "0.012162",
+      address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    },
+  });
+});
+
+// https://etherscan.io/tx/0x25f327f738a73fee02f1fd4ecd198b55ca8ec9688fbf8922fe620fdc6ef5b301
+test("returns null for a reverted transaction without inner calls", async () => {
+  const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const transactionHash =
+    "0x25f327f738a73fee02f1fd4ecd198b55ca8ec9688fbf8922fe620fdc6ef5b301";
+
+  const result = await parseSwap({ publicClient, transactionHash });
+
+  expect(result).toBe(null);
+  expect(warnSpy).toHaveBeenCalledWith(
+    `Unable to parse. Transaction ${transactionHash} on Ethereum has reverted.`
+  );
+
+  warnSpy.mockRestore();
+});
